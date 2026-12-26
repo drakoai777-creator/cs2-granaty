@@ -54,6 +54,9 @@ svg polygon{stroke:none}.jump svg,.th h3 svg{width:22px;height:22px;flex:none;fi
 /* rzut */
 .th{margin-top:18px}
 .th header{background:var(--k);color:var(--i,var(--ink));padding:10px 14px 9px;box-shadow:inset 0 0 0 5px var(--o,transparent)}
+.th header{display:flex;align-items:center;gap:10px;position:sticky;top:58px;z-index:4}.th h3{flex:1;min-width:0}
+.up{flex:none;min-width:84px;min-height:46px;padding:0 12px;border-radius:4px;background:var(--ink);color:var(--txt);font:800 22px/1 var(--big)}.place>.in{position:relative}.place>.in .up{position:absolute;right:14px;top:0;background:var(--txt);color:var(--ink)}.place>.in:has(.up) h2{padding-right:100px}
+@media(orientation:landscape) and (max-height:500px){.th header{position:static}}
 .th h3{font-size:36px;display:flex;align-items:center;gap:9px}.th h3 svg{width:30px;height:30px}
 .cel{display:grid;grid-template-columns:52% 1fr;align-items:center;background:var(--low)}
 .cel .zoom{border:solid var(--o,var(--k));border-width:4px 4px 4px 0}
@@ -94,8 +97,9 @@ const nazwa=n=>(n.nr?n.nr+'. ':'')+n.name;
 const skok=(n,k)=>`<button style="${kol(n)}" data-to="r${k}">${IK[n.type]}${nazwa(n)}</button>`;
 function skoki(S,bez){let k=0;const G=S.p.map(p=>p.n.map(n=>{const i=k++;return bez.has(i)?'':skok(n,i)}).join(''));
   const g=G[0],r=G.slice(1).join('');return(g?`<div class="jump">${g}</div>`:'')+(r?`<div class="jump"><p>Z innego miejsca:</p>${r}</div>`:'')}
+const wroc=(S,r)=>S.sc?`<button class="up" data-to="s${Math.max(0,S.sc.findIndex(c=>c.r.includes(r)))}" aria-label="Wróć do ściągawki">↑ Wróć</button>`:'';
 function sciagi(S){const L=S.sc||[],N=S.p.flatMap(p=>p.n);
-  return L.map(c=>`<section class="sciaga${L.length>1?' kilka':''}">${L.length>1?`<h2>${c.nazwa}</h2>`:''}<div class="sc">${pic(c.img,'ściągawka '+c.nazwa,'big')}${c.hit.map(h=>`<button class="hit" data-to="${h[4]}" data-r="${h.slice(0,4)}" aria-label="${h[5]}" style="left:${h[0]}%;top:${h[1]}%;width:${h[2]}%;height:${h[3]}%"></button>`).join('')}</div><div class="jump">${c.r.map(i=>skok(N[i],i)).join('')}</div></section>`).join('')}
+  return L.map((c,i)=>`<section id="s${i}" class="sciaga${L.length>1?' kilka':''}">${L.length>1?`<h2>${c.nazwa}</h2>`:''}<div class="sc">${pic(c.img,'ściągawka '+c.nazwa,'big')}${c.hit.map(h=>`<button class="hit" data-to="${h[4]}" data-r="${h.slice(0,4)}" aria-label="${h[5]}" style="left:${h[0]}%;top:${h[1]}%;width:${h[2]}%;height:${h[3]}%"></button>`).join('')}</div><div class="jump">${c.r.map(i=>skok(N[i],i)).join('')}</div></section>`).join('')}
 function start(){
   document.title='Granaty CS2, wersja prosta';
   $('#app').innerHTML=`<main id="start"><div class="w"><h1>Granaty CS2</h1>${D.map(M=>`<section class="map"><h2>${M.name}</h2><div class="go" style="--cols:${M.s.length}">${M.s.map(S=>`<button data-go="${M.id}-${S.id}" aria-label="${M.name} ${S.name}">${S.name}</button>`).join('')}</div></section>`).join('')}
@@ -105,9 +109,9 @@ function cel(M,S){
   document.title=M.name+' '+S.name+', granaty CS2';const i=M.s.indexOf(S),N=M.s[i+1];let nr=0;
   const naPlanszy=new Set((S.sc||[]).flatMap(c=>c.r)),reszta=skoki(S,naPlanszy);
   $('#app').innerHTML=`<nav class="bar"><div class="w"><button class="back" data-go="" aria-label="Wróć do wyboru mapy"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M12 2 3 11l9 9"/></svg>${M.name}</button>${M.s.map(x=>`<button data-go="${M.id}-${x.id}"${x==S?' aria-current="page"':''}>${x.name}</button>`).join('')}</div></nav><main class="w">${sciagi(S)}${S.sc?reszta:''}`
-  +S.p.map((p,j)=>`<section class="place" id="p${j}"><div class="in"><h2>${p.title||(j?j+1+'. miejsce':'Stań tutaj')}<span>${p.where}</span></h2></div>${p.pos?pic(p.pos,'miejsce, w którym stajesz','big'):''}${p.plan?`<p class="in cap">Gdzie celujesz</p>${pic(p.plan,'gdzie celujesz z każdego pola','big')}`:''}`
+  +S.p.map((p,j)=>`<section class="place" id="p${j}"><div class="in"><h2>${p.title||(j?j+1+'. miejsce':'Stań tutaj')}<span>${p.where}</span></h2>${wroc(S,S.p.slice(0,j).reduce((a,q)=>a+q.n.length,0))}</div>${p.pos?pic(p.pos,'miejsce, w którym stajesz','big'):''}${p.plan?`<p class="in cap">Gdzie celujesz</p>${pic(p.plan,'gdzie celujesz z każdego pola','big')}`:''}`
    +(j?'':(S.sc?'':reszta)+radar(M,S))
-   +p.n.map(n=>`<article class="th" id="r${nr++}" style="${kol(n)}"><header><h3>${IK[n.type]}${nazwa(n)}</h3></header>${S.p.length>1?`<button class="origin" data-place="p${j}">↑ Pokaż miejsce ${j+1}</button>`:''}${n.view2?pic(n.view,'start rozbiegu: '+n.name,'big','1. START',napis(n))+pic(n.view2,'moment rzutu: '+n.name,'big','2. RZUT: '+n.kl,napis(n)):pic(n.view,'gdzie celować: '+n.name,'big',n.kl,napis(n))}
+   +p.n.map(n=>`<article class="th" id="r${nr}" style="${kol(n)}"><header><h3>${IK[n.type]}${nazwa(n)}</h3>${wroc(S,nr++)}</header>${S.p.length>1?`<button class="origin" data-place="p${j}">↑ Pokaż miejsce ${j+1}</button>`:''}${n.view2?pic(n.view,'start rozbiegu: '+n.name,'big','1. START',napis(n))+pic(n.view2,'moment rzutu: '+n.name,'big','2. RZUT: '+n.kl,napis(n)):pic(n.view,'gdzie celować: '+n.name,'big',n.kl,napis(n))}
     <div class="cel">${pic(n.zoom,'zbliżenie celownika: '+n.name,'zoom')}<p class="aim">${n.aim}</p></div>
     ${n.eff?`<div class="eff">${pic(n.eff,'efekt: '+n.name)}</div>`:''}<p class="src">Film: ${n.src.map(s=>`<a href="${s[0]}" target="_blank" rel="noopener">${s[1]}</a>`).join(', ')}</p></article>`).join('')+`</section>`).join('')
   +`<button class="next" data-go="${N?M.id+'-'+N.id:''}">${N?M.name+' '+N.name:'Wybierz inną mapę'}</button></main>`
