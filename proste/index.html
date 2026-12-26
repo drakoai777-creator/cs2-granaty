@@ -47,8 +47,8 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--big);font-weight:800;line-height:
 .jump button{display:flex;align-items:center;gap:6px;background:var(--k);color:var(--i,var(--ink));font:800 24px/1 var(--big);padding:11px 13px;border-radius:4px;min-height:46px;box-shadow:inset 0 0 0 4px var(--o,transparent)}
 svg polygon{stroke:none}.jump svg,.th h3 svg{width:22px;height:22px;flex:none;fill:currentColor}
 .cap{padding-top:12px;padding-bottom:8px;color:var(--mut)}
-.place .origin{display:block;color:var(--mut);font-weight:700;padding:10px 14px;text-decoration:underline}
 .jump p{width:100%;color:var(--mut);font-size:16px}
+.stan{display:block;min-height:46px;padding:0 14px;color:var(--txt);font:700 19px/1.2 var(--body);text-decoration:underline;text-underline-offset:4px}
 .rad{margin:12px 14px 0;background:var(--low);border-radius:6px;overflow:hidden}
 .rad summary{padding:12px 14px;font-weight:700;cursor:pointer}.rad svg{display:block;width:100%}
 /* rzut */
@@ -111,16 +111,18 @@ function cel(M,S){
   $('#app').innerHTML=`<nav class="bar"><div class="w"><button class="back" data-go="" aria-label="Wróć do wyboru mapy"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M12 2 3 11l9 9"/></svg>${M.name}</button>${M.s.map(x=>`<button data-go="${M.id}-${x.id}"${x==S?' aria-current="page"':''}>${x.name}</button>`).join('')}</div></nav><main class="w">${sciagi(S)}${S.sc?reszta:''}`
   +S.p.map((p,j)=>`<section class="place" id="p${j}"><div class="in"><h2>${p.title||(j?j+1+'. miejsce':'Stań tutaj')}<span>${p.where}</span></h2>${wroc(S,S.p.slice(0,j).reduce((a,q)=>a+q.n.length,0))}</div>${p.pos?pic(p.pos,'miejsce, w którym stajesz','big'):''}${p.plan?`<p class="in cap">Gdzie celujesz</p>${pic(p.plan,'gdzie celujesz z każdego pola','big')}`:''}`
    +(j?'':(S.sc?'':reszta)+radar(M,S))
-   +p.n.map(n=>`<article class="th" id="r${nr}" style="${kol(n)}"><header><h3>${IK[n.type]}${nazwa(n)}</h3>${wroc(S,nr++)}</header>${S.p.length>1?`<button class="origin" data-place="p${j}">↑ Pokaż miejsce ${j+1}</button>`:''}${n.view2?pic(n.view,'start rozbiegu: '+n.name,'big','1. START',napis(n))+pic(n.view2,'moment rzutu: '+n.name,'big','2. RZUT: '+n.kl,napis(n)):pic(n.view,'gdzie celować: '+n.name,'big',n.kl,napis(n))}
+   +p.n.map(n=>`<article class="th" id="r${nr}" style="${kol(n)}"><header><h3>${IK[n.type]}${nazwa(n)}</h3>${wroc(S,nr++)}</header><button class="stan" data-place="p${j}">Gdzie mam stanąć?</button>${n.view2?pic(n.view,'start rozbiegu: '+n.name,'big','1. START',napis(n))+pic(n.view2,'moment rzutu: '+n.name,'big','2. RZUT: '+n.kl,napis(n)):pic(n.view,'gdzie celować: '+n.name,'big',n.kl,napis(n))}
     <div class="cel">${pic(n.zoom,'zbliżenie celownika: '+n.name,'zoom')}<p class="aim">${n.aim}</p></div>
     ${n.eff?`<div class="eff">${pic(n.eff,'efekt: '+n.name)}</div>`:''}<p class="src">Film: ${n.src.map(s=>`<a href="${s[0]}" target="_blank" rel="noopener">${s[1]}</a>`).join(', ')}</p></article>`).join('')+`</section>`).join('')
   +`<button class="next" data-go="${N?M.id+'-'+N.id:''}">${N?M.name+' '+N.name:'Wybierz inną mapę'}</button></main>`
 }
 function pokaz(){const[a,b]=location.hash.slice(1).split('-'),M=D.find(m=>m.id==a),S=M&&(M.s.find(s=>s.id==b)||M.s[0]);S?cel(M,S):start();scrollTo(0,0)}
 addEventListener('hashchange',pokaz);
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]'),t=e.target.closest('[data-to],[data-place]'),z=e.target.closest('[data-z]'),d=$('#d');
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]'),t=e.target.closest('[data-to]'),m=e.target.closest('[data-place]'),z=e.target.closest('[data-z]'),d=$('#d');
   if(g)location.hash=g.dataset.go;
-  else if(t)document.getElementById(t.dataset.to||t.dataset.place).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  else if(m)document.getElementById(m.dataset.place).scrollIntoView();
+  else if(t){let c=document.getElementById(t.dataset.to);const m=c.closest('.place');  // pierwszy rzut po STOP: najpierw zdjęcie, gdzie stanąć, celowanie jest tuż pod nim
+    if(m&&c==m.querySelector('.th')&&$(`.hit[data-to="${m.id}"]`))c=m;c.scrollIntoView()}
   else if(z){$('#d img').src=src(z.dataset.z);const c=$('#d p');c.textContent=z.dataset.t||'';c.style.cssText=z.getAttribute('style')||'';d.h=[...z.parentNode.querySelectorAll('.hit')];d.showModal();d.scrollTop=0}
   else if(e.target.closest('#d')){const i=e.target;let w;
     if(i.tagName=='IMG'){  // te same obszary w powiększeniu; obraz ma object-fit:contain, więc liczę bez pasów
