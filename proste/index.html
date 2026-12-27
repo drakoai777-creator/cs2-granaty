@@ -49,7 +49,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--big);font-weight:800;line-height:
 .place h2 span{display:block;font:700 19px/1.3 var(--body);margin-top:3px}
 .pic{display:block;width:100%;position:relative;background:var(--low);cursor:zoom-in}
 .pic img{display:block;width:100%;height:auto}
-.sc{position:relative}.sc>img{display:block;width:100%;height:auto}.hit{position:absolute;z-index:2;-webkit-tap-highlight-color:transparent}.hit:focus-visible{outline-offset:-3px;box-shadow:inset 0 0 0 6px var(--ink)}
+.sc{position:relative}.hit{position:absolute;z-index:2;-webkit-tap-highlight-color:transparent}.hit:focus-visible{outline-offset:-3px;box-shadow:inset 0 0 0 6px var(--ink)}
 .tag{position:absolute;left:0;bottom:0;z-index:1;background:var(--ink);color:var(--k);font:800 25px/1 var(--big);padding:8px 11px 7px;border-radius:0 6px 0 0}
 .pic+.pic{margin-top:6px}
 .jump{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px 4px}
@@ -73,8 +73,10 @@ svg polygon{stroke:none}.jump svg,.th h3 svg{width:22px;height:22px;flex:none;fi
 .eff{padding:8px 14px 0}.eff .pic{border-radius:4px;overflow:hidden}
 .src{padding:0 14px;font-size:14px;color:var(--mut)}
 .next{display:block;width:calc(100% - 28px);margin:12px 14px 34px;height:62px;border:2px solid var(--line);border-radius:6px;font:800 28px/1 var(--big)}
-dialog{border:0;padding:0;background:var(--low);width:100vw;height:100dvh;max-width:none;max-height:none;overflow:auto}
-dialog[open]{display:grid;place-items:center}dialog img{display:block;max-width:100vw;max-height:100dvh;width:100vw;height:auto;object-fit:contain}
+/* powiększenie: szerokość zdjęcia ustawia skrypt, przesuwanie palcem to zwykłe przewijanie okna */
+html:has(dialog[open]){overflow:hidden}
+dialog{border:0;padding:0;background:var(--low);width:100vw;height:100dvh;max-width:none;max-height:none;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;cursor:zoom-out;scrollbar-width:none}
+dialog[open]{display:grid}dialog img{display:block;margin:auto;max-width:none;height:auto;-webkit-user-select:none;user-select:none}
 dialog p{position:fixed;left:0;bottom:0;background:var(--ink);color:var(--k);font:800 32px/1 var(--big);padding:14px 16px;border-radius:0 8px 0 0}dialog p:empty{display:none}
 dialog button{position:fixed;right:8px;top:8px;width:44px;height:44px;display:grid;place-items:center;padding:0;background:var(--txt);color:var(--ink);border-radius:6px}
 /* telefon poziomo: cała ściągawka pod paskiem */
@@ -114,7 +116,7 @@ function odprawa(S,buttons='',id=''){
 function sciagi(S){const L=S.sc||[],N=S.p.flatMap(p=>p.n);
   const sheets=L.map((c,i)=>c.guide
     ?odprawa(S,`<div class="jump">${c.r.map(j=>skok(N[j],j)).join('')}</div>`,`id="s${i}"`)
-    :`<section id="s${i}" class="sciaga${L.filter(s=>!s.guide).length>1?' kilka':''}">${L.filter(s=>!s.guide).length>1?`<h2>${c.nazwa}</h2>`:''}<div class="sc"><img src="${src(c.img)}" alt="ściągawka ${c.nazwa}" fetchpriority="high" width="${WH[c.img][0]}" height="${WH[c.img][1]}">${c.hit.map(h=>`<button class="hit" data-to="${h[4]}" aria-label="${h[5]}" style="left:${h[0]}%;top:${h[1]}%;width:${h[2]}%;height:${h[3]}%"></button>`).join('')}</div><div class="jump">${c.r.map(i=>skok(N[i],i)).join('')}</div></section>`).join('');
+    :`<section id="s${i}" class="sciaga${L.filter(s=>!s.guide).length>1?' kilka':''}">${L.filter(s=>!s.guide).length>1?`<h2>${c.nazwa}</h2>`:''}<div class="sc"><button class="pic" data-z="${c.img}" aria-label="Powiększ ściągawkę"><img src="${src(c.img)}" alt="ściągawka ${c.nazwa}" fetchpriority="high" width="${WH[c.img][0]}" height="${WH[c.img][1]}"></button>${c.hit.map(h=>`<button class="hit" data-to="${h[4]}" aria-label="${h[5]}" style="left:${h[0]}%;top:${h[1]}%;width:${h[2]}%;height:${h[3]}%"></button>`).join('')}</div><div class="jump">${c.r.map(i=>skok(N[i],i)).join('')}</div></section>`).join('');
   if(!S.brief)return sheets;
   return `<div class="dustIntro">${L.some(c=>c.guide)?'':odprawa(S)}${sheets}</div>`
 }
@@ -142,10 +144,33 @@ function cel(M,S){
 }
 function pokaz(){const[a,b]=location.hash.slice(1).split('-'),M=D.find(m=>m.id==a),S=M&&(M.s.find(s=>s.id==b)||M.s[0]);S?cel(M,S):start();scrollTo(0,0)}
 addEventListener('hashchange',pokaz);
-let palec;  // prawdziwe miejsce dotknięcia: telefon przyciąga klik do najbliższego przycisku, a strzałki i celowniki mają nie reagować
+let palec,czas=-1e4;  // palec: prawdziwe miejsce dotknięcia, bo telefon przyciąga klik do najbliższego przycisku. czas: ostatnie otwarcie lub zamknięcie zdjęcia, drugie stuknięcie z podwójnego jest pomijane
 document.addEventListener('pointerdown',e=>{palec=[e.clientX,e.clientY]},true);
 const obok=(h,e)=>{if(!e.detail||!palec)return false;const r=h.getBoundingClientRect(),[x,y]=palec;return x<r.left-2||x>r.right+2||y<r.top-2||y>r.bottom+2};
-document.addEventListener('click',e=>{if(e.target.matches('.hit')&&obok(e.target,e))return;const g=e.target.closest('[data-go]'),t=e.target.closest('[data-to]'),m=e.target.closest('[data-place]'),z=e.target.closest('[data-z]'),d=$('#d');
+const d=$('#d'),duze=$('#d img');let skad,gora,szczypta;
+// stuknięcie w zdjęcie: duże, stuknięte miejsce zostaje pod palcem. Drugie stuknięcie: powrót dokładnie tam, gdzie było
+function powieksz(z,e){
+  const i=z.querySelector('img'),r=i.getBoundingClientRect(),ar=r.width/r.height,[x,y]=e.detail&&palec?palec:[innerWidth/2,innerHeight/2];
+  const cale=Math.min(innerWidth,innerHeight*ar),w=cale>=1.6*r.width?cale:2.5*r.width;  // na komputerze i przy małych zdjęciach wystarczy cały ekran
+  const fx=Math.min(1,Math.max(0,(x-r.left)/r.width)),fy=Math.min(1,Math.max(0,(y-r.top)/r.height));
+  skad=z;gora=z.getBoundingClientRect().top;duze.src=i.currentSrc||i.src;duze.style.width=w+'px';
+  duze.width=i.getAttribute('width');duze.height=i.getAttribute('height');
+  const c=$('#d p');c.textContent=z.dataset.t||'';c.style.cssText=z.getAttribute('style')||'';
+  d.showModal();celuj(fx,fy,x,y);czas=performance.now()}
+function celuj(fx,fy,x,y){const r=duze.getBoundingClientRect();d.scrollLeft+=r.left+fx*r.width-x;d.scrollTop+=r.top+fy*r.height-y}
+d.addEventListener('click',e=>{if(e.target.closest('button')||performance.now()-czas>300)d.close()});
+d.addEventListener('close',()=>{czas=performance.now();szczypta=null;if(skad&&skad.isConnected)scrollBy(0,skad.getBoundingClientRect().top-gora);skad=null});
+// dwa palce: płynne powiększanie, od całego zdjęcia na ekranie do sześciu szerokości
+const dwa=t=>[Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2];
+d.addEventListener('touchstart',e=>{if(e.touches.length!=2)return;const[o,x,y]=dwa(e.touches),r=duze.getBoundingClientRect();szczypta=[o,r.width,(x-r.left)/r.width,(y-r.top)/r.height]},{passive:true});
+d.addEventListener('touchmove',e=>{if(!szczypta||e.touches.length!=2)return;e.preventDefault();const[o,x,y]=dwa(e.touches),[o0,w,fx,fy]=szczypta;
+  duze.style.width=Math.max(Math.min(innerWidth,innerHeight*duze.offsetWidth/duze.offsetHeight),Math.min(6*innerWidth,w*o/o0))+'px';celuj(fx,fy,x,y)},{passive:false});
+d.addEventListener('touchend',e=>{if(szczypta&&e.touches.length<2){szczypta=null;czas=performance.now()}});
+d.addEventListener('gesturestart',e=>e.preventDefault());
+addEventListener('hashchange',()=>{skad=null;d.open&&d.close()});
+document.addEventListener('click',e=>{if(d.contains(e.target)||performance.now()-czas<300)return;
+  let c0=e.target;if(c0.matches('.hit')&&obok(c0,e))c0=c0.parentElement.querySelector('[data-z]');  // obok napisu = zwykłe stuknięcie w zdjęcie
+  const g=c0.closest('[data-go]'),t=c0.closest('[data-to]'),m=c0.closest('[data-place]'),z=c0.closest('[data-z]');
   if(e.target.closest('#more')){
     const box=$('#extra'),btn=$('#more');
     box.hidden=!box.hidden;
@@ -158,7 +183,6 @@ document.addEventListener('click',e=>{if(e.target.matches('.hit')&&obok(e.target
   else if(m)document.getElementById(m.dataset.place).scrollIntoView();
   else if(t){let c=document.getElementById(t.dataset.to);const m=c.closest('.place');  // pierwszy rzut po STOP: najpierw zdjęcie, gdzie stanąć, celowanie jest tuż pod nim
     if(m&&c==m.querySelector('.th')&&$(`.hit[data-to="${m.id}"]`))c=m;c.scrollIntoView()}
-  else if(z){$('#d img').src=src(z.dataset.z);const c=$('#d p');c.textContent=z.dataset.t||'';c.style.cssText=z.getAttribute('style')||'';d.showModal();d.scrollTop=0}
-  else if(e.target.closest('#d'))d.close()});
+  else if(z)powieksz(z,e)});
 pokaz();
 </script></body></html>
